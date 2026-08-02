@@ -1,0 +1,224 @@
+:root {
+    --bg-color: #060608;
+    --surface-color: rgba(16, 16, 21, 0.7);
+    --border-color: rgba(255, 255, 255, 0.07);
+    --text-main: #f5f5f7;
+    --text-muted: #82828e;
+    
+    /* Couleurs de la fumée dynamique (bien visibles et lumineuses) */
+    --smoke-1: rgba(90, 30, 150, 0.65);
+    --smoke-2: rgba(20, 80, 120, 0.6);
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+body {
+    background-color: var(--bg-color);
+    color: var(--text-main);
+    min-height: 100vh;
+    position: relative;
+    overflow-x: hidden;
+}
+
+/* Fond fumé animé et dynamique qui change de couleur de manière fluide */
+.smoked-bg {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: -1;
+    background: radial-gradient(circle at 20% 25%, var(--smoke-1) 0%, transparent 60%),
+                radial-gradient(circle at 80% 75%, var(--smoke-2) 0%, transparent 60%),
+                radial-gradient(circle at 50% 50%, #060608 100%);
+    transition: background 0.6s ease-in-out;
+    pointer-events: none;
+}
+
+#loadingOverlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(6, 6, 8, 0.85);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+    z-index: 9999;
+    color: #fff;
+    backdrop-filter: blur(8px);
+}
+
+.spinner {
+    width: 30px;
+    height: 30px;
+    border: 2px solid rgba(255, 255, 255, 0.1);
+    border-top: 2px solid #fff;
+    border-radius: 50%;
+    animation: spin 0.6s linear infinite;
+    margin-bottom: 12px;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+/* Structure principale */
+.main-container {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 50px 20px;
+}
+
+.header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 45px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.logo {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 5px;
+    color: #fff;
+    text-transform: lowercase;
+}
+
+/* Blocs / Cartes au look pro (effet verre fumé) */
+.box {
+    background: var(--surface-color);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 26px;
+    margin-bottom: 20px;
+    backdrop-filter: blur(24px);
+    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.35);
+    transition: border-color 0.3s ease;
+}
+
+.box:hover {
+    border-color: rgba(255, 255, 255, 0.12);
+}
+
+.box h3 {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    color: var(--text-muted);
+    margin-bottom: 16px;
+    text-transform: uppercase;
+}
+
+/* Inputs de formulaire stylés */
+input[type="text"], input[type="password"], input[type="number"], select {
+    width: 100%;
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid var(--border-color);
+    border-radius: 7px;
+    padding: 11px 14px;
+    color: #fff;
+    font-size: 13px;
+    outline: none;
+    transition: all 0.2s ease;
+}
+
+input:focus {
+    border-color: rgba(255, 255, 255, 0.3);
+    background: rgba(0, 0, 0, 0.5);
+}
+
+/* Boutons principaux et secondaires */
+button, .action-btn {
+    background: #fff;
+    color: #000;
+    border: none;
+    border-radius: 7px;
+    padding: 11px 18px;
+    font-weight: 600;
+    font-size: 12px;
+    cursor: pointer;
+    letter-spacing: 0.5px;
+    text-decoration: none;
+    text-align: center;
+    display: inline-block;
+    transition: opacity 0.2s ease, transform 0.1s ease;
+}
+
+button:hover, .action-btn:hover {
+    opacity: 0.88;
+}
+
+button:active, .action-btn:active {
+    transform: scale(0.98);
+}
+
+input[type="file"] {
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.content-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: 20px;
+}
+
+.stem-row {
+    background: rgba(0, 0, 0, 0.25);
+    padding: 12px 16px;
+    border: 1px solid var(--border-color);
+    margin-bottom: 8px;
+    border-radius: 7px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+}
+
+#psCanvas {
+    width: 100%;
+    max-width: 360px;
+    height: auto;
+    aspect-ratio: 1/1;
+    object-fit: contain;
+    border-radius: 7px;
+    border: 1px solid var(--border-color);
+    cursor: crosshair;
+}
+
+.track-details {
+    display: flex;
+    gap: 18px;
+    align-items: center;
+    margin-top: 15px;
+}
+
+.track-details img {
+    width: 105px;
+    height: 105px;
+    border-radius: 7px;
+    object-fit: cover;
+}
+
+.track-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1;
+}
+
+.action-btn {
+    width: 100%;
+    padding: 10px;
+}

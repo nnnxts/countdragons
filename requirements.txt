@@ -1,0 +1,6 @@
+Flask
+yt-dlp
+requests
+pydub
+librosa
+pretty_midi

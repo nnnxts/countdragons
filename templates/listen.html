@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ album.title }} - NXTS AUDIO</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        #loadingOverlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            z-index: 9999;
+            color: #00ffff;
+            font-family: monospace;
+        }
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid #222;
+            border-top: 5px solid #00ffff;
+            border-right: 5px solid #ff00ff;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-bottom: 15px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div id="loadingOverlay">
+        <div class="spinner"></div>
+        <div id="loadingText" style="font-size: 16px; font-weight: bold; letter-spacing: 2px;">TRAITEMENT EN COURS...</div>
+    </div>
+
+    <div class="main-container" style="max-width: 750px; margin: 40px auto;">
+        <div class="header">
+            <span class="logo">NXTS AUDIO ⭐</span>
+            <a href="/" class="home-btn" style="color: #00ffff; text-decoration: none; font-size: 13px;">← RETOUR STUDIO</a>
+        </div>
+
+        <div class="box" style="margin-top: 20px;">
+            <div style="display: flex; gap: 20px; align-items: center; margin-bottom: 20px; border-bottom: 1px solid #333; padding-bottom: 15px;">
+                {% if album.cover %}
+                    <img src="{{ url_for('stream_file', filename=album.cover) }}" alt="Cover" style="width: 100px; height: 100px; object-fit: cover; border: 1px solid #ff00ff; border-radius: 4px;">
+                {% else %}
+                    <div style="width: 100px; height: 100px; background: #111; border: 1px dashed #555; display: flex; align-items: center; justify-content: center; font-size: 11px; color: #777; border-radius: 4px;">NO COVER</div>
+                {% endif %}
+                <div>
+                    <h2 style="color: #ff00ff; margin: 0 0 5px 0;">{{ album.title }}</h2>
+                    <p style="color: #888; font-size: 12px; margin: 0;">Créé par <b style="color: #00ffff;">{{ album.owner }}</b></p>
+                </div>
+            </div>
+
+            <h3>🎧 TRACKLIST ({{ album.tracks|length }})</h3>
+            <div style="margin: 15px 0;">
+                {% for track in album.tracks %}
+                    <div style="background: #111; padding: 12px; margin-bottom: 10px; border: 1px solid #333; border-radius: 4px; display: flex; flex-direction: column; gap: 8px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <span style="color: #00ffff; font-weight: bold;">{{ track.original_name }}</span>
+                            {% if is_owner %}
+                                <button onclick="deleteTrack('{{ album_id }}', '{{ track.id }}')" style="background: #ff0055; color: #fff; border: none; padding: 3px 8px; font-size: 11px; cursor: pointer; border-radius: 3px;">SUPPRIMER</button>
+                            {% endif %}
+                        </div>
+                        <audio controls style="width: 100%;">
+                            <source src="{{ url_for('stream_file', filename=track.filename) }}" type="audio/mpeg">
+                            Votre navigateur ne supporte pas l'audio.
+                        </audio>
+                    </div>
+                {% endfor %}
+            </div>
+
+            {% if is_owner %}
+                <hr style="border-color: #333; margin: 25px 0;">
+                <div style="background: #151515; padding: 15px; border: 1px solid #ff00ff; border-radius: 4px;">
+                    <h4 style="color: #ff00ff; margin-bottom: 15px;">⚙️ PANNEAU DE CONTRÔLE PROPRIÉTAIRE</h4>
+                    
+                    <div style="margin-bottom: 12px;">
+                        <label style="font-size: 12px; color: #aaa; display: block; margin-bottom: 3px;">Modifier le titre de l'album :</label>
+                        <input type="text" id="editTitle" value="{{ album.title }}" style="width: 100%; padding: 7px; background: #222; border: 1px solid #444; color: #fff; margin-bottom: 8px;">
+                        
+                        <label style="font-size: 12px; color: #aaa; display: block; margin-bottom: 3px;">Changer / Ajouter une pochette :</label>
+                        <input type="file" id="editCover" accept="image/*" style="margin-bottom: 8px; display: block;">
+
+                        <label style="font-size: 12px; color: #aaa; display: block; margin-bottom: 3px;">Ajouter de nouvelles pistes :</label>
+                        <input type="file" id="editNewFiles" accept=".mp3,.wav" multiple style="margin-bottom: 10px; display: block;">
+
+                        <button onclick="updateAlbum('{{ album_id }}')" style="background: #00ffff; color: #000; font-weight: bold; padding: 8px 15px; border: none; cursor: pointer; border-radius: 3px;">SAUVEGARDER LES MODIFICATIONS</button>
+                    </div>
+
+                    <div style="margin-top: 20px; border-top: 1px dashed #444; padding-top: 15px;">
+                        <button onclick="deleteAlbum('{{ album_id }}')" style="background: #ff0055; color: #fff; font-weight: bold; padding: 8px 15px; border: none; cursor: pointer; border-radius: 3px;">🗑️ SUPPRIMER COMPLÈTEMENT L'ALBUM</button>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <script>
+        function showLoader(text = "TRAITEMENT EN COURS...") {
+            document.getElementById('loadingText').innerText = text;
+            document.getElementById('loadingOverlay').style.display = 'flex';
+        }
+
+        function hideLoader() {
+            document.getElementById('loadingOverlay').style.display = 'none';
+        }
+
+        async function updateAlbum(albumId) {
+            const title = document.getElementById('editTitle').value;
+            const cover = document.getElementById('editCover').files[0];
+            const newFiles = document.getElementById('editNewFiles').files;
+
+            showLoader("Mise à jour de l'album en cours...");
+            const formData = new FormData();
+            formData.append('title', title);
+            if(cover) formData.append('cover', cover);
+            for(let i=0; i<newFiles.length; i++) {
+                formData.append('new_files', newFiles[i]);
+            }
+
+            try {
+                const res = await fetch(`/update_album/${albumId}`, { method: 'POST', body: formData });
+                if(res.ok) {
+                    alert("Album mis à jour avec succès !");
+                    location.reload();
+                } else {
+                    alert("Erreur lors de la mise à jour");
+                }
+            } finally { hideLoader(); }
+        }
+
+        async function deleteTrack(albumId, trackId) {
+            if(!confirm("Voulez-vous vraiment supprimer cette piste ?")) return;
+            showLoader("Suppression de la piste...");
+            try {
+                const res = await fetch(`/delete_track/${albumId}/${trackId}`, { method: 'POST' });
+                if(res.ok) {
+                    location.reload();
+                } else {
+                    alert("Erreur lors de la suppression de la piste");
+                }
+            } finally { hideLoader(); }
+        }
+
+        async function deleteAlbum(albumId) {
+            if(!confirm("Attention : Voulez-vous vraiment supprimer cet album entier ? Cette action est irréversible.")) return;
+            showLoader("Suppression de l'album...");
+            try {
+                const res = await fetch(`/delete_album/${albumId}`, { method: 'POST' });
+                if(res.ok) {
+                    window.location.href = "/";
+                } else {
+                    alert("Erreur lors de la suppression de l'album");
+                }
+            } finally { hideLoader(); }
+        }
+    </script>
+</body>
+</html>

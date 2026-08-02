@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>NXTS AUDIO</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="smoked-bg"></div>
+
+    <div id="loadingOverlay">
+        <div class="spinner"></div>
+        <div id="loadingText" style="font-size: 12px; letter-spacing: 2px;">TRAITEMENT...</div>
+    </div>
+
+    <div class="main-container">
+        <div class="header">
+            <span class="logo">[ nxts audio ]</span>
+            <div id="authHeader" style="font-size: 13px;"></div>
+        </div>
+
+        <div id="authSection" class="box">
+            <h3>COMPTE</h3>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <input type="text" id="usernameInput" placeholder="Nom d'utilisateur" style="flex: 1;">
+                <input type="password" id="passwordInput" placeholder="Mot de passe" style="flex: 1;">
+                <button onclick="loginUser()">CONNEXION</button>
+                <button onclick="registerUser()" style="background: rgba(255,255,255,0.06); color: #fff; border: 1px solid var(--border-color);">INSCRIPTION</button>
+            </div>
+            <div id="authError" style="color: #ff5555; margin-top: 8px; font-size: 12px;"></div>
+        </div>
+
+        <div id="dashboardSection" class="box" style="display: none;">
+            <h3>MES ALBUMS & PRESS KITS</h3>
+            <div style="background: rgba(0,0,0,0.15); padding: 16px; margin: 15px 0; border: 1px solid var(--border-color); border-radius: 6px;">
+                <h4 style="color: #fff; font-size: 12px; margin-bottom: 10px; letter-spacing: 1px; text-transform: uppercase;">Nouvel Album</h4>
+                <input type="text" id="newAlbumTitle" placeholder="Titre de l'album" style="width: 100%; margin-bottom: 10px;">
+                <div style="display: flex; gap: 15px; margin-bottom: 10px; flex-wrap: wrap;">
+                    <div style="flex: 1;"><label style="font-size: 11px; color: var(--text-muted); display: block; margin-bottom: 4px;">Audios (.mp3, .wav)</label><input type="file" id="newAlbumFiles" accept=".mp3,.wav" multiple></div>
+                    <div style="flex: 1;"><label style="font-size: 11px; color: var(--text-muted); display: block; margin-bottom: 4px;">Pochette Cover</label><input type="file" id="newAlbumCover" accept="image/*"></div>
+                </div>
+                <button onclick="createAlbum()" style="width: 100%;">CRÉER L'ALBUM</button>
+            </div>
+            <div id="myAlbumsList" style="display: grid; gap: 8px;"></div>
+        </div>
+
+        <div class="content-grid">
+            <div class="box">
+                <h3>ANALYZE A TRACK</h3>
+                <input type="text" id="urlInput" placeholder="https://www.youtube.com/watch?v=..." style="margin-bottom: 12px;">
+                <button onclick="analyzeTrack()" id="analyzeBtn" style="width: 100%;">ANALYZE LINK</button>
+            </div>
+
+            <div class="box">
+                <h3>DOWNLOAD PLAYLIST</h3>
+                <p style="color: var(--text-muted); font-size: 12px; margin-bottom: 12px;">YouTube, Spotify ou SoundCloud.</p>
+                <input type="text" id="playlistUrlInput" placeholder="https://open.spotify.com/album/..." style="width: 100%; margin-bottom: 12px;">
+                <button onclick="downloadPlaylist()" style="width: 100%; background: rgba(255,255,255,0.06); color: #fff; border: 1px solid var(--border-color);">TÉLÉCHARGER TOUT</button>
+            </div>
+
+            <div class="box">
+                <h3>SMART ID3 TAGGER</h3>
+                <p style="color: var(--text-muted); font-size: 12px; margin-bottom: 12px;">Métadonnées et cover.</p>
+                
+                <div style="margin-bottom: 8px;"><label style="font-size: 11px; color: var(--text-muted);">Audio (.mp3) :</label><input type="file" id="tagAudioFile" accept=".mp3"></div>
+                <div style="margin-bottom: 12px;"><label style="font-size: 11px; color: var(--text-muted);">Cover :</label><input type="file" id="tagCoverFile" accept="image/*"></div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px;">
+                    <input type="text" id="tagTitle" placeholder="Titre">
+                    <input type="text" id="tagArtist" placeholder="Artiste">
+                    <input type="text" id="tagAlbum" placeholder="Album">
+                    <input type="text" id="tagYear" placeholder="Année">
+                    <input type="text" id="tagGenre" placeholder="Genre">
+                    <input type="text" id="tagTrackNum" placeholder="N° Piste">
+                </div>
+                <button onclick="editTags()" style="width: 100%;">SAUVEGARDER LES TAGS</button>
+            </div>
+
+            <div class="box">
+                <h3>VIDEO VISUALIZER</h3>
+                <p style="color: var(--text-muted); font-size: 12px; margin-bottom: 12px;">Générateur de waveform vidéo.</p>
+                <div style="margin-bottom: 8px;"><label style="font-size: 11px; color: var(--text-muted);">Audio :</label><input type="file" id="visAudio" accept=".mp3,.wav"></div>
+                <div style="margin-bottom: 12px;"><label style="font-size: 11px; color: var(--text-muted);">Cover :</label><input type="file" id="visCover" accept="image/*"></div>
+                <button onclick="generateVisualizer()" style="width: 100%;">GÉNÉRER LA VIDÉO MP4</button>
+            </div>
+
+            <div class="box" style="grid-column: span 2;">
+                <h3>STUDIO PHOTOSHOP (3000X3000)</h3>
+                <p style="color: var(--text-muted); font-size: 12px; margin-bottom: 16px;">Éditeur pro haute résolution avec filtres, flou, pixelisation et sticker Parental Advisory.</p>
+                
+                <div style="display: grid; grid-template-columns: 280px 1fr; gap: 20px; align-items: start;">
+                    <div style="display: flex; flex-direction: column; gap: 10px;">
+                        <div>
+                            <label style="font-size: 11px; color: var(--text-muted); display:block; margin-bottom:4px;">1. Image source :</label>
+                            <input type="file" id="psBgFile" accept="image/*" onchange="loadPsImage(this)">
+                        </div>
+
+                        <div>
+                            <label style="font-size: 11px; color: var(--text-muted); display:block; margin-bottom:4px;">2. Teinte / Mode :</label>
+                            <div style="display: flex; gap: 8px; align-items: center;">
+                                <input type="color" id="psTintHex" value="#202025" oninput="applyPhotoshopFilters()" style="width: 36px; height: 34px; background: none; border: 1px solid var(--border-color); cursor: pointer; border-radius: 6px;">
+                                <select id="psTintBlend" onchange="applyPhotoshopFilters()" style="flex:1;">
+                                    <option value="overlay">Overlay</option>
+                                    <option value="multiply">Multiply</option>
+                                    <option value="color">Color</option>
+                                    <option value="screen">Screen</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--text-muted);">
+                            <div>Flou : <input type="range" id="psBlurRange" min="0" max="20" value="0" oninput="applyPhotoshopFilters()" style="width:100%;"></div>
+                            <div>Pixelisation : <input type="range" id="psPixelRange" min="1" max="40" value="1" oninput="applyPhotoshopFilters()" style="width:100%;"></div>
+                            <div>Contraste : <input type="range" id="psContrastRange" min="50" max="200" value="100" oninput="applyPhotoshopFilters()" style="width:100%;"></div>
+                        </div>
+
+                        <div>
+                            <label style="font-size: 11px; color: var(--text-muted); display:block; margin-bottom:4px;">3. Texte (Glissable) :</label>
+                            <input type="text" id="psTextInput" placeholder="Texte optionnel" oninput="applyPhotoshopFilters()" style="margin-bottom: 6px;">
+                            <div style="display: flex; gap: 6px;">
+                                <input type="color" id="psTextColor" value="#ffffff" oninput="applyPhotoshopFilters()" style="width: 36px; height: 32px; background: none; border: 1px solid var(--border-color); border-radius: 6px;">
+                                <select id="psTextFont" onchange="applyPhotoshopFilters()" style="flex:1;">
+                                    <option value="sans-serif">Sans-Serif</option>
+                                    <option value="serif">Serif</option>
+                                    <option value="monospace">Monospace</option>
+                                    <option value="Impact">Impact</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label style="font-size: 11px; color: var(--text-muted); display:flex; align-items:center; gap:8px; cursor:pointer;">
+                                <input type="checkbox" id="psParentalAdvisory" checked onchange="applyPhotoshopFilters()"> Sticker Parental Advisory
+                            </label>
+                        </div>
+
+                        <button onclick="download3000Cover()" style="width: 100%;">EXPORTER 3000x3000px</button>
+                    </div>
+
+                    <div style="display: flex; justify-content: center; align-items: center; background: rgba(0,0,0,0.3); border: 1px solid var(--border-color); border-radius: 8px; padding: 15px; position: relative;">
+                        <canvas id="psCanvas" width="3000" height="3000"></canvas>
+                        <div style="position: absolute; bottom: 8px; right: 12px; font-size: 10px; color: var(--text-muted); background: rgba(0,0,0,0.7); padding: 2px 6px; border-radius: 4px;">3000x3000px</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="box">
+                <h3>CUT AUDIO</h3>
+                <input type="file" id="cutFile" accept=".mp3,.wav" style="margin-bottom: 12px;">
+                <div style="display: flex; gap: 10px; margin-bottom: 12px;">
+                    <input type="number" id="startTime" placeholder="Début (s)" value="0">
+                    <input type="number" id="endTime" placeholder="Fin (s)" value="10">
+                </div>
+                <button onclick="cutAudio()" style="width: 100%;">CUT & DOWNLOAD</button>
+            </div>
+
+            <div class="box">
+                <h3>TUNEBAT ANALYZER</h3>
+                <input type="file" id="tunebatFile" accept=".mp3,.wav" style="margin-bottom: 12px;">
+                <button onclick="analyzeAudioMetadata()" style="width: 100%; background: rgba(255,255,255,0.06); color: #fff; border: 1px solid var(--border-color);">ANALYZE KEY & BPM</button>
+                <div id="tunebatResult" style="margin-top: 14px; font-size: 13px; line-height: 1.6; color: var(--text-muted);"></div>
+            </div>
+
+            <div class="box" style="grid-column: span 2;">
+                <h3>AI STEM SPLITTER (4 STEMS)</h3>
+                <p style="color: var(--text-muted); font-size: 12px; margin-bottom: 12px;">Sépare Vocals, Drums, Bass, Other.</p>
+                <div style="margin-bottom: 12px;"><input type="file" id="splitFile" accept=".mp3,.wav"></div>
+                <button onclick="splitAudio()" style="width: 100%;">LANCER LA SÉPARATION</button>
+            </div>
+        </div>
+
+        <div class="box" id="stemPlayerSection" style="display: none; margin-top: 24px;">
+            <h3 style="margin-bottom: 15px;">STEM PLAYER MIXER</h3>
+            <div style="margin-bottom: 15px;">
+                <button onclick="togglePlayAll()" id="masterPlayBtn">▶️ PLAY / PAUSE</button>
+            </div>
+            <div id="stemsContainer"></div>
+        </div>
+
+        <div class="box" id="resultSection" style="display: none; margin-top: 24px;">
+            <h3 id="trackTitle">RESULT: </h3>
+            <div class="track-details">
+                <img id="trackCover" src="" alt="Cover">
+                <div class="track-actions">
+                    <a href="/download_mp3" class="action-btn" onclick="showLoader('Téléchargement...')">DOWNLOAD MP3 (320KBPS)</a>
+                    <a href="/download_wav" class="action-btn" onclick="showLoader('Téléchargement...')">DOWNLOAD WAV</a>
+                    <a href="/download_cover" class="action-btn" onclick="showLoader('Téléchargement...')">DOWNLOAD COVER</a>
+                    <button onclick="splitAudioFromAnalyzed()" class="action-btn" style="border: none; cursor: pointer;">EXTRAIRE LES STEMS</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function showLoader(text = "TRAITEMENT...") {
+            document.getElementById('loadingText').innerText = text;
+            document.getElementById('loadingOverlay').style.display = 'flex';
+        }
+        function hideLoader() { document.getElementById('loadingOverlay').style.display = 'none'; }
+        
+        window.onload = () => {
+            checkAuthStatus();
+            initPhotoshopStudio();
+        };
+
+        async function checkAuthStatus() {
+            const res = await fetch('/check_auth');
+            const data = await res.json();
+            const authSection = document.getElementById('authSection');
+            const dashboardSection = document.getElementById('dashboardSection');
+            const authHeader = document.getElementById('authHeader');
+
+            if(data.logged_in) {
+                authSection.style.display = 'none';
+                dashboardSection.style.display = 'block';
+                authHeader.innerHTML = `Connecté : <b style="color: #fff;">${data.username}</b> <button onclick="logoutUser()" style="margin-left: 10px; background: rgba(255,255,255,0.06); color: #fff; border: 1px solid var(--border-color); padding: 4px 10px; font-size:11px;">DECONNEXION</button>`;
+                
+                const listDiv = document.getElementById('myAlbumsList');
+                if(data.albums.length === 0) {
+                    listDiv.innerHTML = "<p style='color: var(--text-muted); font-size: 12px;'>Aucun album.</p>";
+                } else {
+                    listDiv.innerHTML = data.albums.map(album => `
+                        <div style="background: rgba(0,0,0,0.15); padding: 10px 14px; border: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; border-radius: 6px;">
+                            <div>
+                                <b style="color: #fff; font-size: 13px;">${album.title}</b> 
+                                <span style="font-size: 11px; color: var(--text-muted); margin-left: 8px;">(${album.tracks_count} pistes)</span>
+                            </div>
+                            <div style="display: flex; gap: 8px;">
+                                <a href="/album/${album.id}" target="_blank" style="background: #fff; color: #000; padding: 5px 10px; text-decoration: none; font-weight: 600; font-size: 11px; border-radius: 4px;">OUVRIR</a>
+                                <a href="/export_press_kit/${album.id}" style="background: rgba(255,255,255,0.06); color: #fff; border: 1px solid var(--border-color); padding: 5px 10px; text-decoration: none; font-weight: 600; font-size: 11px; border-radius: 4px;" onclick="showLoader('Press Kit...')">📦 PRESS KIT</a>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+            } else {
+                authSection.style.display = 'block';
+                dashboardSection.style.display = 'none';
+                authHeader.innerHTML = `<span style="color: var(--text-muted);">Non connecté</span>`;
+            }
+        }
+
+        async function registerUser() {
+            const username = document.getElementById('usernameInput').value;
+            const password = document.getElementById('passwordInput').value;
+            if(!username || !password) return alert("Remplis tout !");
+            showLoader("Inscription...");
+            try {
+                const res = await fetch('/register', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({username, password}) });
+                const data = await res.json();
+                if(data.success) checkAuthStatus(); else document.getElementById('authError').innerText = data.error;
+            } finally { hideLoader(); }
+        }
+
+        async function loginUser() {
+            const username = document.getElementById('usernameInput').value;
+            const password = document.getElementById('passwordInput').value;
+            if(!username || !password) return alert("Remplis tout !");
+            showLoader("Connexion...");
+            try {
+                const res = await fetch('/login', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({username, password}) });
+                const data = await res.json();
+                if(data.success) checkAuthStatus(); else document.getElementById('authError').innerText = data.error;
+            } finally { hideLoader(); }
+        }
+
+        async function logoutUser() {
+            showLoader("Déconnexion...");
+            await fetch('/logout', { method: 'POST' });
+            hideLoader(); checkAuthStatus();
+        }
+
+        async function createAlbum() {
+            const title = document.getElementById('newAlbumTitle').value || "Album";
+            const files = document.getElementById('newAlbumFiles').files;
+            const cover = document.getElementById('newAlbumCover').files[0];
+            if(files.length === 0) return alert("Choisis des audios !");
+
+            showLoader("Création de l'album...");
+            const formData = new FormData();
+            formData.append('title', title);
+            for(let i=0; i<files.length; i++) formData.append('files', files[i]);
+            if(cover) formData.append('cover', cover);
+
+            try {
+                const res = await fetch('/create_untitled_album', { method: 'POST', body: formData });
+                const data = await res.json();
+                if(data.success) { checkAuthStatus(); } else { alert(data.error); }
+            } finally { hideLoader(); }
+        }
+
+        let psBgImg = null;
+        let parentalAdvisoryImg = new Image();
+        parentalAdvisoryImg.src = "{{ url_for('static', filename='sticker.png') }}";
+
+        let psTextX = 1500, psTextY = 2600;
+        let isDraggingPsText = false;
+
+        function initPhotoshopStudio() {
+            const canvas = document.getElementById('psCanvas');
+            applyPhotoshopFilters();
+
+            canvas.onmousedown = () => { isDraggingPsText = true; };
+            window.onmouseup = () => { isDraggingPsText = false; };
+            canvas.onmousemove = (e) => {
+                if (!isDraggingPsText) return;
+                const rect = canvas.getBoundingClientRect();
+                psTextX = (e.clientX - rect.left) * (canvas.width / rect.width);
+                psTextY = (e.clientY - rect.top) * (canvas.height / rect.height);
+                applyPhotoshopFilters();
+            };
+        }
+
+        function loadPsImage(input) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    psBgImg = new Image();
+                    psBgImg.onload = applyPhotoshopFilters;
+                    psBgImg.src = e.target.result;
+                }
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        function applyPhotoshopFilters() {
+            const canvas = document.getElementById('psCanvas');
+            const ctx = canvas.getContext('2d');
+            const width = canvas.width;
+            const height = canvas.height;
+
+            ctx.clearRect(0, 0, width, height);
+
+            const blurVal = document.getElementById('psBlurRange').value;
+            const pixelVal = parseInt(document.getElementById('psPixelRange').value);
+            const contrastVal = document.getElementById('psContrastRange').value;
+
+            ctx.filter = `blur(${blurVal}px) contrast(${contrastVal}%)`;
+
+            if (psBgImg) {
+                if (pixelVal > 1) {
+                    const smallW = Math.max(10, Math.floor(width / pixelVal));
+                    const smallH = Math.max(10, Math.floor(height / pixelVal));
+                    const tempCanvas = document.createElement('canvas');
+                    tempCanvas.width = smallW; tempCanvas.height = smallH;
+                    const tempCtx = tempCanvas.getContext('2d');
+                    tempCtx.drawImage(psBgImg, 0, 0, smallW, smallH);
+                    
+                    ctx.imageSmoothingEnabled = false;
+                    ctx.drawImage(tempCanvas, 0, 0, width, height);
+                    ctx.imageSmoothingEnabled = true;
+                } else {
+                    ctx.drawImage(psBgImg, 0, 0, width, height);
+                }
+            } else {
+                ctx.fillStyle = "#0c0c12";
+                ctx.fillRect(0, 0, width, height);
+            }
+            ctx.filter = 'none';
+
+            const tintHex = document.getElementById('psTintHex').value;
+            const blendMode = document.getElementById('psTintBlend').value;
+            
+            ctx.save();
+            ctx.globalCompositeOperation = blendMode;
+            ctx.fillStyle = tintHex;
+            ctx.fillRect(0, 0, width, height);
+            ctx.restore();
+
+            const text = document.getElementById('psTextInput').value;
+            const textColor = document.getElementById('psTextColor').value;
+            const textFont = document.getElementById('psTextFont').value;
+
+            if (text && text.trim() !== "") {
+                ctx.save();
+                ctx.font = `bold 160px ${textFont}`;
+                ctx.fillStyle = textColor;
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.shadowColor = "rgba(0, 0, 0, 0.9)";
+                ctx.shadowBlur = 40;
+                ctx.fillText(text, psTextX, psTextY);
+                ctx.restore();
+            }
+
+            if (document.getElementById('psParentalAdvisory').checked && parentalAdvisoryImg.complete && parentalAdvisoryImg.naturalWidth !== 0) {
+                const badgeW = 500;
+                const badgeH = (parentalAdvisoryImg.height / parentalAdvisoryImg.width) * badgeW;
+                const badgeX = width - badgeW - 120;
+                const badgeY = height - badgeH - 120;
+                ctx.drawImage(parentalAdvisoryImg, badgeX, badgeY, badgeW, badgeH);
+            }
+        }
+
+        function download3000Cover() {
+            const canvas = document.getElementById('psCanvas');
+            const link = document.createElement('a');
+            link.download = 'pochette_3000x3000.jpg';
+            link.href = canvas.toDataURL('image/jpeg', 0.95);
+            link.click();
+        }
+
+        async function editTags() {
+            const audioFile = document.getElementById('tagAudioFile').files[0];
+            const coverFile = document.getElementById('tagCoverFile').files[0];
+            if(!audioFile) return alert("Choisis au moins un fichier MP3 !");
+
+            showLoader("Édition ID3...");
+            const formData = new FormData();
+            formData.append('audio', audioFile);
+            if(coverFile) formData.append('cover', coverFile);
+            formData.append('title', document.getElementById('tagTitle').value);
+            formData.append('artist', document.getElementById('tagArtist').value);
+            formData.append('album', document.getElementById('tagAlbum').value);
+            formData.append('year', document.getElementById('tagYear').value);
+            formData.append('genre', document.getElementById('tagGenre').value);
+            formData.append('track_num', document.getElementById('tagTrackNum').value);
+
+            try {
+                const res = await fetch('/edit_tags', { method: 'POST', body: formData });
+                if(res.ok) {
+                    const blob = await res.blob();
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a'); a.href = url; a.download = "tagged_" + audioFile.name; a.click();
+                } else {
+                    const data = await res.json();
+                    alert(data.error || "Erreur");
+                }
+            } finally { hideLoader(); }
+        }
+
+        async function generateVisualizer() {
+            const audio = document.getElementById('visAudio').files[0];
+            const cover = document.getElementById('visCover').files[0];
+            if(!audio || !cover) return alert("Audio et cover requis !");
+
+            showLoader("Génération vidéo...");
+            const formData = new FormData();
+            formData.append('audio', audio);
+            formData.append('cover', cover);
+
+            try {
+                const res = await fetch('/generate_visualizer', { method: 'POST', body: formData });
+                if(res.ok) {
+                    const blob = await res.blob();
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a'); a.href = url; a.download = "visualizer.mp4"; a.click();
+                } else {
+                    const data = await res.json();
+                    alert(data.error || "Erreur vidéo");
+                }
+            } finally { hideLoader(); }
+        }
+
+        async function analyzeTrack() {
+            const url = document.getElementById('urlInput').value;
+            if (!url) return alert("Entre un lien !");
+            showLoader("Analyse...");
+            try {
+                const res = await fetch('/analyze', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({url}) });
+                const data = await res.json();
+                if(data.error) alert(data.error);
+                else {
+                    document.getElementById('trackTitle').innerText = `RESULT: ${data.artist} - ${data.title}`;
+                    document.getElementById('trackCover').src = data.thumbnail;
+                    document.getElementById('resultSection').style.display = 'block';
+                }
+            } finally { hideLoader(); }
+        }
+
+        async function downloadPlaylist() {
+            const url = document.getElementById('playlistUrlInput').value;
+            if(!url) return alert("Entre un lien !");
+            showLoader("Téléchargement...");
+            try {
+                const res = await fetch('/download_playlist', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({url}) });
+                const data = await res.json();
+                if(data.success) alert(data.message); else alert(data.error);
+            } finally { hideLoader(); }
+        }
+
+        async function cutAudio() {
+            const fileInput = document.getElementById('cutFile');
+            const start = document.getElementById('startTime').value;
+            const end = document.getElementById('endTime').value;
+            if(fileInput.files.length === 0) return alert("Choisis un fichier !");
+            showLoader("Découpage...");
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+            formData.append('start', start); formData.append('end', end);
+            try {
+                const res = await fetch('/cut_audio', { method: 'POST', body: formData });
+                if(res.ok) {
+                    const blob = await res.blob();
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a'); a.href = url; a.download = "cut_" + fileInput.files[0].name; a.click();
+                }
+            } finally { hideLoader(); }
+        }
+
+        async function analyzeAudioMetadata() {
+            const fileInput = document.getElementById('tunebatFile');
+            if(fileInput.files.length === 0) return alert("Choisis un fichier !");
+            showLoader("Analyse BPM & Key...");
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+            try {
+                const res = await fetch('/analyze_track', { method: 'POST', body: formData });
+                const data = await res.json();
+                if(data.success) {
+                    document.getElementById('tunebatResult').innerHTML = `
+                        <div>🎵 ${data.filename}</div>
+                        <div>⚡ BPM : <span style="color:#fff">${data.bpm}</span></div>
+                        <div>🎹 Key : <span style="color:#fff">${data.key}</span></div>
+                        <div>🎹 Alt Key : <span style="color:#fff">${data.alt_key || 'N/A'}</span></div>
+                        <div>⏱️ Durée : ${data.duration}</div>
+                    `;
+                }
+            } finally { hideLoader(); }
+        }
+
+        let stemAudioElements = {};
+        let isPlayingStems = false;
+
+        async function splitAudio() {
+            const fileInput = document.getElementById('splitFile');
+            const formData = new FormData();
+            if(fileInput.files.length > 0) formData.append('file', fileInput.files[0]);
+            showLoader("Séparation Demucs (1-2 minutes)...");
+            try {
+                const res = await fetch('/split_audio', { method: 'POST', body: formData });
+                const data = await res.json();
+                if(data.success) initStemPlayer(data.stems); else alert(data.error);
+            } finally { hideLoader(); }
+        }
+
+        async function splitAudioFromAnalyzed() {
+            showLoader("Séparation 4 Stems...");
+            try {
+                const res = await fetch('/split_audio', { method: 'POST' });
+                const data = await res.json();
+                if(data.success) { initStemPlayer(data.stems); window.location.hash = '#stemPlayerSection'; }
+            } finally { hideLoader(); }
+        }
+
+        function initStemPlayer(stems) {
+            const container = document.getElementById('stemsContainer');
+            container.innerHTML = '';
+            stemAudioElements = {};
+            const stemNames = [
+                { key: 'vocals', label: 'Vocals' },
+                { key: 'drums', label: 'Drums' },
+                { key: 'bass', label: 'Bass' },
+                { key: 'other', label: 'Other' }
+            ];
+            stemNames.forEach(s => {
+                const audio = new Audio(stems[s.key]);
+                audio.loop = true;
+                stemAudioElements[s.key] = audio;
+                container.innerHTML += `
+                    <div class="stem-row">
+                        <div style="width: 90px; font-weight: 600; color: #fff; font-size: 12px; text-transform: uppercase; letter-spacing: 1px;">${s.label}</div>
+                        <div style="display: flex; align-items: center; gap: 8px; flex: 1;">
+                            <input type="range" min="0" max="1" step="0.01" value="1" style="flex: 1;" oninput="stemAudioElements['${s.key}'].volume = this.value">
+                        </div>
+                        <div style="display: flex; gap: 6px;">
+                            <button onclick="let a=stemAudioElements['${s.key}']; a.muted=!a.muted;" style="background:rgba(255,255,255,0.06);color:#fff;border:1px solid var(--border-color);padding:4px 10px;font-size:11px;">Mute</button>
+                            <a href="${stems[s.key]}" download="${s.key}.wav" style="background:#fff;color:#000;text-decoration:none;padding:5px 10px;font-weight:600;font-size:11px;border-radius:4px;display:inline-block;">DL</a>
+                        </div>
+                    </div>
+                `;
+            });
+            document.getElementById('stemPlayerSection').style.display = 'block';
+        }
+
+        function togglePlayAll() {
+            const keys = Object.keys(stemAudioElements);
+            if(keys.length === 0) return;
+            if(isPlayingStems) {
+                keys.forEach(k => stemAudioElements[k].pause());
+                isPlayingStems = false;
+                document.getElementById('masterPlayBtn').innerText = "▶️ PLAY / PAUSE";
+            } else {
+                const ref = stemAudioElements[keys[0]];
+                keys.forEach(k => { stemAudioElements[k].currentTime = ref.currentTime; stemAudioElements[k].play(); });
+                isPlayingStems = true;
+                document.getElementById('masterPlayBtn').innerText = "⏸️ PAUSE";
+            }
+        }
+        // --- AJOUTE LA FONCTION DE FUMÉE ICI ---
+        function setSmokeTheme(theme) {
+            const root = document.documentElement;
+            if(theme === 'purple') {
+                root.style.setProperty('--smoke-1', 'rgba(120, 20, 200, 0.75)'); // Violet néon
+                root.style.setProperty('--smoke-2', 'rgba(40, 10, 80, 0.7)');
+            } else if(theme === 'teal') {
+                root.style.setProperty('--smoke-1', 'rgba(0, 180, 160, 0.75)'); // Cyan / Turquoise lumineux
+                root.style.setProperty('--smoke-2', 'rgba(10, 50, 90, 0.7)');
+            } else if(theme === 'warm') {
+                root.style.setProperty('--smoke-1', 'rgba(220, 80, 20, 0.75)'); // Orange / Ambre puissant
+                root.style.setProperty('--smoke-2', 'rgba(100, 20, 40, 0.7)');
+            } else if(theme === 'emerald') {
+                root.style.setProperty('--smoke-1', 'rgba(10, 200, 80, 0.75)'); // Vert émeraude vif
+                root.style.setProperty('--smoke-2', 'rgba(10, 60, 40, 0.7)');
+            }
+        }
+
+        document.addEventListener('click', (e) => {
+            if(e.target.closest('#analyzeBtn')) setSmokeTheme('teal');
+            else if(e.target.closest('button[onclick*="downloadPlaylist"]')) setSmokeTheme('warm');
+            else if(e.target.closest('button[onclick*="editTags"]')) setSmokeTheme('emerald');
+            else if(e.target.closest('button[onclick*="splitAudio"]')) setSmokeTheme('purple');
+        });
+
+    </script>
+</body>
+</html>

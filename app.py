@@ -149,7 +149,7 @@ def analyze():
     data = request.json
     url = data.get('url')
     if not url: return jsonify({'error': 'URL manquante'}), 400
-    ydl_opts = {'format': 'bestaudio/best', 'noplaylist': True}
+    ydl_opts = {'format': 'bestaudio/best', 'noplaylist': True, 'cookiefile': 'cookies.txt'}
     try:
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
             info = ydl.extract_info(url, download=False)

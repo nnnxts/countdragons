@@ -1,7 +1,6 @@
 flask
 yt-dlp
 pydub
-pyaudioop
 librosa
 numpy
 mutagen

@@ -1,6 +1,11 @@
-Flask
+flask
 yt-dlp
-requests
 pydub
+pyaudioop
 librosa
-pretty_midi
+numpy
+mutagen
+pillow
+requests
+demucs
+gunicorn

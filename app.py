@@ -149,7 +149,15 @@ def analyze():
     data = request.json
     url = data.get('url')
     if not url: return jsonify({'error': 'URL manquante'}), 400
-    ydl_opts = {'format': 'bestaudio', 'noplaylist': True, 'cookiefile': 'cookies.txt'}
+    
+    BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+    COOKIE_PATH = os.path.join(BASE_DIR, 'cookies.txt')
+
+    ydl_opts = {
+        'format': 'bestaudio/best', 
+        'noplaylist': True,
+        'cookiefile': COOKIE_PATH
+    }
     try:
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
             info = ydl.extract_info(url, download=False)
@@ -171,7 +179,16 @@ def download_audio(codec, quality):
     if not track: return "Aucune piste", 400
     postprocessors = [{'key': 'FFmpegExtractAudio', 'preferredcodec': codec}]
     if quality: postprocessors[0]['preferredquality'] = quality
-    ydl_opts = {'format': 'bestaudio/best', 'outtmpl': os.path.join(DOWNLOAD_FOLDER, '%(title)s.%(ext)s'), 'postprocessors': postprocessors}
+    
+    BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+    COOKIE_PATH = os.path.join(BASE_DIR, 'cookies.txt')
+
+    ydl_opts = {
+        'format': 'bestaudio/best', 
+        'outtmpl': os.path.join(DOWNLOAD_FOLDER, '%(title)s.%(ext)s'), 
+        'postprocessors': postprocessors,
+        'cookiefile': COOKIE_PATH
+    }
     try:
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
             info = ydl.extract_info(track['url'], download=True)
@@ -199,11 +216,16 @@ def download_playlist():
 
     playlist_out = os.path.join(DOWNLOAD_FOLDER, 'playlists')
     os.makedirs(playlist_out, exist_ok=True)
+    
+    BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+    COOKIE_PATH = os.path.join(BASE_DIR, 'cookies.txt')
+
     ydl_opts = {
         'format': 'bestaudio/best',
         'outtmpl': os.path.join(playlist_out, '%(playlist_title)s/%(title)s.%(ext)s'),
         'postprocessors': [{'key': 'FFmpegExtractAudio', 'preferredcodec': 'mp3', 'preferredquality': '320'}],
         'ignoreerrors': True,
+        'cookiefile': COOKIE_PATH,
     }
     try:
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
@@ -258,7 +280,7 @@ def analyze_track():
         root_idx = notes.index(best_key)
         rel_idx = (root_idx + 3) % 12 if is_minor else (root_idx - 3) % 12
         relative_key = f"{notes[rel_idx]} Major" if is_minor else f"{notes[rel_idx]} Minor"
-        alt_key = relative_key  # Définition de l'Alt Key
+        alt_key = relative_key 
         return jsonify({
             'success': True, 
             'filename': file.filename, 
@@ -468,7 +490,16 @@ def split_audio():
     else:
         track = app.config.get('LAST_TRACK')
         if not track: return jsonify({'error': 'Aucun fichier ni lien'}), 400
-        ydl_opts = {'format': 'bestaudio/best', 'outtmpl': os.path.join(DOWNLOAD_FOLDER, 'temp_youtube_split.%(ext)s'), 'postprocessors': [{'key': 'FFmpegExtractAudio', 'preferredcodec': 'mp3'}]}
+        
+        BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+        COOKIE_PATH = os.path.join(BASE_DIR, 'cookies.txt')
+        
+        ydl_opts = {
+            'format': 'bestaudio/best', 
+            'outtmpl': os.path.join(DOWNLOAD_FOLDER, 'temp_youtube_split.%(ext)s'), 
+            'postprocessors': [{'key': 'FFmpegExtractAudio', 'preferredcodec': 'mp3'}],
+            'cookiefile': COOKIE_PATH
+        }
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
             ydl.extract_info(track['url'], download=True)
             audio_path = os.path.join(DOWNLOAD_FOLDER, 'temp_youtube_split.mp3')
@@ -476,16 +507,23 @@ def split_audio():
     separated_out = os.path.join(DOWNLOAD_FOLDER, 'separated')
     os.makedirs(separated_out, exist_ok=True)
     try:
-        cmd = [sys.executable, '-m', 'demucs', '-n', 'htdemucs', '-o', separated_out, audio_path]
-        subprocess.run(cmd, check=True)
+        cmd = [
+            sys.executable, '-m', 'demucs', 
+            '-n', 'htdemucs', 
+            '-d', 'cpu', 
+            '--two-stems', 'vocals', 
+            '-o', separated_out, 
+            audio_path
+        ]
+        subprocess.run(cmd, check=True, timeout=300)
         base_name = os.path.splitext(os.path.basename(audio_path))[0]
         stems = {
             'vocals': url_for('stream_separated', base_name=base_name, stem_name='vocals.wav', _external=True),
-            'drums': url_for('stream_separated', base_name=base_name, stem_name='drums.wav', _external=True),
-            'bass': url_for('stream_separated', base_name=base_name, stem_name='bass.wav', _external=True),
-            'other': url_for('stream_separated', base_name=base_name, stem_name='other.wav', _external=True)
+            'instrumental': url_for('stream_separated', base_name=base_name, stem_name='no_vocals.wav', _external=True)
         }
         return jsonify({'success': True, 'stems': stems})
+    except subprocess.TimeoutExpired:
+        return jsonify({'error': 'Le traitement a pris trop de temps et a expiré (Timeout).'}), 504
     except Exception as e:
         return jsonify({'error': str(e)}), 500
 
